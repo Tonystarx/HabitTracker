@@ -378,7 +378,19 @@ function setSt(h, k, v){
   const L = S.log[h.id] || (S.log[h.id] = {});
   if (v) L[k] = v; else delete L[k];
   if (v && k < h.created) h.created = k;   // backfilling before the start date moves the start earlier
+  if (k === T) {                            // remember the order habits were completed today
+    if (!S.doneOrder || S.doneOrder.day !== T) S.doneOrder = { day: T, ids: [] };
+    S.doneOrder.ids = S.doneOrder.ids.filter(x => x !== h.id);
+    if (v === 1) S.doneOrder.ids.push(h.id);
+  }
   save();
+}
+// Today's list: unfinished habits in your order, then completed ones in the order you finished them.
+// Unchecking a habit drops it back into its original spot.
+function todayOrder(hs){
+  const ids = S.doneOrder && S.doneOrder.day === T ? S.doneOrder.ids : [];
+  const done = hs.filter(h => st(h, T) === 1).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  return hs.filter(h => st(h, T) !== 1).concat(done);
 }
 function isActive(h, k){ return h.created <= k && (!h.archived || k < h.archived) && k <= T; }
 
@@ -490,6 +502,8 @@ function fanArt(){
 /* ===================== Render ===================== */
 const app = document.getElementById("app");
 function render(){
+  const before = {};
+  for (const c of app.querySelectorAll("#list .hcard")) before[c.dataset.id] = c.getBoundingClientRect().top;
   const titles = { today: "Habits", calendar: "Calendar", stats: "Progress" };
   const right = UI.tab === "today" && activeHabits().length > 1
     ? `<button class="text-btn" data-a="edit">${UI.edit ? "Done" : "Reorder"}</button>` : `<span style="width:44px"></span>`;
@@ -505,6 +519,7 @@ function render(){
     </header>
     ${UI.tab === "today" ? viewToday() : UI.tab === "calendar" ? viewCalendar() : viewStats()}`;
   renderTabs();
+  slideCards(before);
   if (cloudDirty) { cloudDirty = false; save(); }
   parallax();
   if (UI.pop) {
@@ -541,7 +556,7 @@ function viewToday(){
       <div class="segs">${segs}</div>
     </section>
     <div class="section-head"><h2>${UI.edit ? "Drag to reorder" : "Today"}</h2></div>
-    <div class="cards" id="list">${hs.map(card).join("")}</div>
+    <div class="cards" id="list">${(UI.edit ? hs : todayOrder(hs)).map(card).join("")}</div>
     ${UI.edit ? "" : `<button class="ghost" data-a="add">${I.plus}Add habit</button>`}
     <p class="footnote">Tap a habit for its calendar, rest days, and edits.</p>`;
 }
@@ -953,6 +968,24 @@ function demoData(){
   habits.push({ id: "demo5", name: "Meditate", created: addDays(start, 2), archived: addDays(T, -20) }); log.demo5 = {};
   for (let d = addDays(start, 2); d < addDays(T, -20); d = addDays(d, 1)) if (rnd() < .65) log.demo5[d] = 1;
   return { v: 1, habits, log };
+}
+
+/* ===================== Slide cards to their new spots ===================== */
+function slideCards(before){
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const c of app.querySelectorAll("#list .hcard")) {
+    const old = before[c.dataset.id];
+    if (old == null) continue;
+    const dy = old - c.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) continue;
+    c.style.transition = "none";
+    c.style.transform = `translateY(${dy}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      c.style.transition = "transform .42s cubic-bezier(.2,.8,.2,1) .12s";
+      c.style.transform = "";
+      setTimeout(() => { c.style.transition = ""; }, 600);
+    }));
+  }
 }
 
 /* ===================== Cloud drift on scroll ===================== */
