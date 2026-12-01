@@ -834,7 +834,7 @@ function toggleToday(id){
 }
 const NEXT = { 0: 1, 1: 2, 2: 0 };
 const A = {
-  tab: el => { UI.tab = el.dataset.v; UI.edit = false; render(); window.scrollTo(0, 0); },
+  tab: el => goTab(el.dataset.v, 0),
   toggle: el => toggleToday(el.dataset.id),
   edit: () => { UI.edit = !UI.edit; render(); },
   add: () => openSheet({ type: "add" }),
@@ -969,6 +969,46 @@ function demoData(){
   for (let d = addDays(start, 2); d < addDays(T, -20); d = addDays(d, 1)) if (rnd() < .65) log.demo5[d] = 1;
   return { v: 1, habits, log };
 }
+
+/* ===================== Swipe between tabs ===================== */
+const TABS = ["today", "calendar", "stats"];
+const SWIPE = { minX: 60, ratio: 1.5, maxMs: 700, edge: 24, slide: 28 };
+let swipe = null;
+function goTab(id, dir){
+  if (dir && id === UI.tab) return;
+  UI.tab = id; UI.edit = false; render(); window.scrollTo(0, 0);
+  if (!dir || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // dir 1 = moved to the next tab, so it slides in from the right; -1 slides in from the left
+  for (const el of app.children) {
+    if (el.classList.contains("hero")) continue;
+    el.animate([{ transform: `translateX(${dir * SWIPE.slide}px)`, opacity: .4 }, { transform: "none", opacity: 1 }],
+      { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+}
+function swipeBlocked(target){
+  if (UI.sheet || drag) return true;
+  const a = document.activeElement;
+  if (a && a.matches && a.matches("input, textarea, select, [contenteditable]")) return true;
+  return !!(target.closest && target.closest(".tabbar, input, textarea, select, [contenteditable], .handle"));
+}
+document.addEventListener("touchstart", e => {
+  swipe = null;
+  if (e.touches.length !== 1 || swipeBlocked(e.target)) return;
+  const t = e.touches[0];
+  if (t.clientX < SWIPE.edge || t.clientX > window.innerWidth - SWIPE.edge) return;
+  swipe = { x: t.clientX, y: t.clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  const s = swipe; swipe = null;
+  if (!s || UI.sheet) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - s.x, dy = t.clientY - s.y;
+  if (Math.abs(dx) < SWIPE.minX || Math.abs(dx) < SWIPE.ratio * Math.abs(dy) || Date.now() - s.t > SWIPE.maxMs) return;
+  const i = TABS.indexOf(UI.tab), next = i + (dx < 0 ? 1 : -1);
+  if (next < 0 || next >= TABS.length) return;   // no wraparound at either end
+  goTab(TABS[next], dx < 0 ? 1 : -1);
+}, { passive: true });
+document.addEventListener("touchcancel", () => { swipe = null; }, { passive: true });
 
 /* ===================== Slide cards to their new spots ===================== */
 function slideCards(before){

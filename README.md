@@ -12,6 +12,7 @@ A daily habit tracker built for iPhone, styled with Art Deco touches and the Str
 - Stats tab: today, perfect days, 7- and 30-day completion, best active and longest streaks, total check-ins, a 14-day chart, and a per-habit table.
 - Drag to reorder habits. Archived habits keep their history and can be restored in Settings.
 - Celebrations for streak milestones and perfect days.
+- Swipe left or right anywhere on the screen to move between Today, Calendar and Stats.
 - Works offline after the first visit, and installs to the Home Screen with its own icon.
 - Data is saved on the device. Export/Import in Settings handles backups.
 
