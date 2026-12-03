@@ -365,7 +365,7 @@ let S = load() || { v: 1, habits: [], log: {} };
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
 
 let T = todayKey();
-const UI = { tab: "today", calMode: "month", month: T.slice(0,7), week: weekStartOf(T), edit: false, sheet: null, pop: null, sel: null };
+const UI = { tab: "today", calMode: "week", month: T.slice(0,7), week: weekStartOf(T), edit: false, sheet: null, pop: null, sel: null };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -591,8 +591,8 @@ function card(h){
 function viewCalendar(){
   if (!S.habits.length) return `<div class="empty">${fanArt()}<h3>Nothing to show</h3><p>Add a habit to start filling the calendar.</p><button class="btn" data-a="add">Add a habit</button></div>`;
   const seg = `<div class="seg" role="group" aria-label="Calendar view">
-      <button data-a="calmode" data-v="month" aria-pressed="${UI.calMode === "month"}">Month</button>
-      <button data-a="calmode" data-v="week" aria-pressed="${UI.calMode === "week"}">Week</button></div>`;
+      <button data-a="calmode" data-v="week" aria-pressed="${UI.calMode === "week"}">Week</button>
+      <button data-a="calmode" data-v="month" aria-pressed="${UI.calMode === "month"}">Month</button></div>`;
   return seg + (UI.calMode === "month" ? monthView() : weekView());
 }
 function monthView(){
