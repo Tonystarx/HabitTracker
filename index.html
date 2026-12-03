@@ -329,6 +329,10 @@ svg{display:block}
   transform:translateX(var(--cx,0px)) scale(var(--ps,1)) scaleX(var(--pf,1));transform-origin:50% 100%;will-change:transform}
 .motif.waves{left:0;right:0;bottom:0;height:18px;width:100%;opacity:.85}
 .hcard.done .motif.waves{stroke:color-mix(in srgb,var(--coral) 60%,var(--raised))}
+/* Faint light-blue band behind today's column in the week view */
+.week{position:relative}
+.tband{position:absolute;top:-4px;bottom:-4px;border-radius:12px;pointer-events:none;
+  background:color-mix(in srgb,var(--teal) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--teal) 35%,transparent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -350,7 +354,7 @@ function k2d(k){ const [y,m,d] = k.split("-").map(Number); return new Date(Date.
 function d2k(dt){ return dt.toISOString().slice(0,10); }
 function addDays(k, n){ const dt = k2d(k); dt.setUTCDate(dt.getUTCDate() + n); return d2k(dt); }
 function dow(k){ return k2d(k).getUTCDay(); }
-function weekStartOf(k){ return addDays(k, -dow(k)); }
+function weekStartOf(k){ return addDays(k, -((dow(k) + 6) % 7)); }   // weeks start on Monday
 function daysInMonth(ym){ const [y,m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
 function addMonths(ym, n){ const [y,m] = ym.split("-").map(Number); const dt = new Date(Date.UTC(y, m-1+n, 1)); return dt.toISOString().slice(0,7); }
 const f = (k, o) => new Intl.DateTimeFormat("en-US", Object.assign({ timeZone: "UTC" }, o)).format(k2d(k));
@@ -519,6 +523,7 @@ function render(){
     </header>
     ${UI.tab === "today" ? viewToday() : UI.tab === "calendar" ? viewCalendar() : viewStats()}`;
   renderTabs();
+  placeBand();
   slideCards(before);
   if (cloudDirty) { cloudDirty = false; save(); }
   parallax();
@@ -969,6 +974,18 @@ function demoData(){
   for (let d = addDays(start, 2); d < addDays(T, -20); d = addDays(d, 1)) if (rnd() < .65) log.demo5[d] = 1;
   return { v: 1, habits, log };
 }
+
+/* ===================== Today's column band (week view) ===================== */
+function placeBand(){
+  const w = app.querySelector(".week"), h = w && w.querySelector(".wh.today");
+  if (!h) return;
+  const b = document.createElement("div");
+  b.className = "tband";
+  b.style.left = (h.offsetLeft - 1) + "px";
+  b.style.width = (h.offsetWidth + 2) + "px";
+  w.prepend(b);
+}
+window.addEventListener("resize", () => { const b = app.querySelector(".tband"); if (b) b.remove(); placeBand(); });
 
 /* ===================== Swipe between tabs ===================== */
 const TABS = ["today", "calendar", "stats"];
