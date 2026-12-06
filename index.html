@@ -335,32 +335,34 @@ svg{display:block}
 .week{position:relative}
 .tband{position:absolute;top:-4px;bottom:-4px;border-radius:12px;pointer-events:none;
   background:color-mix(in srgb,var(--teal) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--teal) 35%,transparent)}
-/* Streak glow: grows with the streak; pulses gently while today's check-in is still open */
+/* Streak glow: 1 day slightest, 2-6 soft, 7-29 bright, 30+ strong; pulses gently while today's check-in is still open */
 .hitem::before{content:"";position:absolute;inset:0;border-radius:14px;background:var(--grad);filter:blur(var(--gb,0px));opacity:var(--go,0);z-index:-1;pointer-events:none;will-change:opacity}
-.hitem.t1{--gb:8px;--go:.3}
-.hitem.t2{--gb:14px;--go:.5}
-.hitem.t3{--gb:20px;--go:.7}
-.hitem.t3::before{inset:-3px}
+.hitem.t1{--gb:5px;--go:.16}
+.hitem.t2{--gb:9px;--go:.3}
+.hitem.t3{--gb:14px;--go:.5}
+.hitem.t4{--gb:20px;--go:.72}
+.hitem.t4::before{inset:-3px}
 .hitem.risk::before{animation:breathe 2.8s ease-in-out infinite}
 @keyframes breathe{50%{opacity:calc(var(--go) * .4)}}
-.t1 .hcard:not(.done){background:color-mix(in srgb,var(--accent) 35%,var(--line))}
-.t2 .hcard:not(.done){background:color-mix(in srgb,var(--accent) 65%,var(--line))}
-.t3 .hcard{background:linear-gradient(90deg,#2F5BFF,#C04DFF,#FF3C78,#FF6B35,#FF3C78,#C04DFF,#2F5BFF);background-size:300% 100%;animation:sheen 8s linear infinite}
+.t1 .hcard:not(.done){background:color-mix(in srgb,var(--accent) 18%,var(--line))}
+.t2 .hcard:not(.done){background:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.t3 .hcard:not(.done){background:color-mix(in srgb,var(--accent) 65%,var(--line))}
+.t4 .hcard{background:linear-gradient(90deg,#2F5BFF,#C04DFF,#FF3C78,#FF6B35,#FF3C78,#C04DFF,#2F5BFF);background-size:300% 100%;animation:sheen 8s linear infinite}
 @keyframes sheen{to{background-position:300% 0}}
-.t2 .hcard-in{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface) 70%)}
-.t3 .hcard-in{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),color-mix(in srgb,var(--magenta) 5%,var(--surface)) 75%)}
-.t1 .motif{stroke:color-mix(in srgb,var(--accent) 30%,var(--raised))}
-.t2 .motif{stroke:color-mix(in srgb,var(--accent) 60%,var(--raised))}
-.t2 .motif.waves{stroke:color-mix(in srgb,var(--coral) 60%,var(--raised))}
-.t3 .motif{stroke:color-mix(in srgb,var(--accent) 85%,var(--raised));filter:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 70%,transparent))}
-.t3 .motif.waves{stroke:var(--coral);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--coral) 70%,transparent))}
-.t3 .motif.cloud{opacity:1}
-.t2 .hcard-in::before,.t3 .hcard-in::before{background:var(--accent)}
-.t3 .hcard-in::before{background:var(--coral);box-shadow:0 0 8px var(--coral)}
-.card-meta em{font-style:normal;color:var(--accent);font-weight:600}
-.t2 .card-meta.hot svg{filter:drop-shadow(0 0 4px var(--coral))}
-.t3 .card-meta.hot svg{color:#FFC14D;filter:drop-shadow(0 0 5px var(--coral))}
-.t3 .card-meta.hot b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-size:19px}
+.t3 .hcard-in{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface) 70%)}
+.t4 .hcard-in{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),color-mix(in srgb,var(--magenta) 5%,var(--surface)) 75%)}
+.t1 .motif{stroke:color-mix(in srgb,var(--accent) 15%,var(--raised))}
+.t2 .motif{stroke:color-mix(in srgb,var(--accent) 30%,var(--raised))}
+.t3 .motif{stroke:color-mix(in srgb,var(--accent) 60%,var(--raised))}
+.t3 .motif.waves{stroke:color-mix(in srgb,var(--coral) 60%,var(--raised))}
+.t4 .motif{stroke:color-mix(in srgb,var(--accent) 85%,var(--raised));filter:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 70%,transparent))}
+.t4 .motif.waves{stroke:var(--coral);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--coral) 70%,transparent))}
+.t4 .motif.cloud{opacity:1}
+.t3 .hcard-in::before,.t4 .hcard-in::before{background:var(--accent)}
+.t4 .hcard-in::before{background:var(--coral);box-shadow:0 0 8px var(--coral)}
+.t3 .card-meta.hot svg{filter:drop-shadow(0 0 4px var(--coral))}
+.t4 .card-meta.hot svg{color:#FFC14D;filter:drop-shadow(0 0 5px var(--coral))}
+.t4 .card-meta.hot b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-size:19px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -605,12 +607,12 @@ function cloudVars(h){
 }
 function card(h){
   const s = st(h, T), n = streak(h);
-  // Streak tiers: 2-6 days small glow, 7-29 medium, 30+ strong. "risk" = streak alive but not checked yet today.
-  const tier = s === 2 ? 0 : n >= 30 ? 3 : n >= 7 ? 2 : n >= 2 ? 1 : 0;
+  // Streak tiers: 1 day slightest glow, 2-6 soft, 7-29 bright, 30+ strong. "risk" = streak alive but not checked yet today.
+  const tier = s === 2 ? 0 : n >= 30 ? 4 : n >= 7 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0;
   const risk = tier && s === 0;
   let meta;
   if (s === 2) meta = `<div class="card-meta restmeta">${I.rest}<span>Rest day${n ? ` &middot; <b class="num">${n}</b>-day streak kept` : ""}</span></div>`;
-  else if (n) meta = `<div class="card-meta hot">${I.zig}<span><b class="num">${n}</b>-day streak${risk ? `<em> &middot; keep it going</em>` : ""}</span></div>`;
+  else if (n) meta = `<div class="card-meta hot">${I.zig}<span><b class="num">${n}</b>-day streak</span></div>`;
   else meta = `<div class="card-meta">${I.zig}<span>Start a streak today</span></div>`;
   const rays = Array.from({ length: 10 }, (_, i) => `<i style="--r:${i * 36}deg"></i>`).join("");
   const right = UI.edit
