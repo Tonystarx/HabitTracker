@@ -95,10 +95,12 @@ svg{display:block}
 
 /* ---------- Habit cards (chamfered Deco frame) ---------- */
 .cards{display:grid;gap:12px}
-.hcard{position:relative;padding:1px;clip-path:var(--chamfer);background:var(--line);transition:transform .16s ease}
+.hitem{position:relative;isolation:isolate;transition:transform .16s ease}
+.hcard{position:relative;padding:1px;clip-path:var(--chamfer);background:var(--line)}
 .hcard.done{background:var(--grad)}
 .hcard.rest{background:color-mix(in srgb,var(--teal) 55%,var(--line))}
-.hcard.dragging{transition:none;z-index:5;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4));background:var(--accent)}
+.hitem.dragging{transition:none;z-index:5;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))}
+.hitem.dragging .hcard{background:var(--accent)}
 .hcard-in{--ch:11px;clip-path:var(--chamfer);background:var(--surface);display:flex;align-items:center;gap:12px;padding:14px 14px 14px 18px;min-height:84px;position:relative}
 .hcard.done .hcard-in{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface) 70%)}
 .hcard-in::before{content:"";position:absolute;left:7px;top:50%;width:5px;height:5px;transform:translateY(-50%) rotate(45deg);background:var(--raised)}
@@ -333,6 +335,32 @@ svg{display:block}
 .week{position:relative}
 .tband{position:absolute;top:-4px;bottom:-4px;border-radius:12px;pointer-events:none;
   background:color-mix(in srgb,var(--teal) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--teal) 35%,transparent)}
+/* Streak glow: grows with the streak; pulses gently while today's check-in is still open */
+.hitem::before{content:"";position:absolute;inset:0;border-radius:14px;background:var(--grad);filter:blur(var(--gb,0px));opacity:var(--go,0);z-index:-1;pointer-events:none;will-change:opacity}
+.hitem.t1{--gb:8px;--go:.3}
+.hitem.t2{--gb:14px;--go:.5}
+.hitem.t3{--gb:20px;--go:.7}
+.hitem.t3::before{inset:-3px}
+.hitem.risk::before{animation:breathe 2.8s ease-in-out infinite}
+@keyframes breathe{50%{opacity:calc(var(--go) * .4)}}
+.t1 .hcard:not(.done){background:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.t2 .hcard:not(.done){background:color-mix(in srgb,var(--accent) 65%,var(--line))}
+.t3 .hcard{background:linear-gradient(90deg,#2F5BFF,#C04DFF,#FF3C78,#FF6B35,#FF3C78,#C04DFF,#2F5BFF);background-size:300% 100%;animation:sheen 8s linear infinite}
+@keyframes sheen{to{background-position:300% 0}}
+.t2 .hcard-in{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface) 70%)}
+.t3 .hcard-in{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),color-mix(in srgb,var(--magenta) 5%,var(--surface)) 75%)}
+.t1 .motif{stroke:color-mix(in srgb,var(--accent) 30%,var(--raised))}
+.t2 .motif{stroke:color-mix(in srgb,var(--accent) 60%,var(--raised))}
+.t2 .motif.waves{stroke:color-mix(in srgb,var(--coral) 60%,var(--raised))}
+.t3 .motif{stroke:color-mix(in srgb,var(--accent) 85%,var(--raised));filter:drop-shadow(0 0 3px color-mix(in srgb,var(--accent) 70%,transparent))}
+.t3 .motif.waves{stroke:var(--coral);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--coral) 70%,transparent))}
+.t3 .motif.cloud{opacity:1}
+.t2 .hcard-in::before,.t3 .hcard-in::before{background:var(--accent)}
+.t3 .hcard-in::before{background:var(--coral);box-shadow:0 0 8px var(--coral)}
+.card-meta em{font-style:normal;color:var(--accent);font-weight:600}
+.t2 .card-meta.hot svg{filter:drop-shadow(0 0 4px var(--coral))}
+.t3 .card-meta.hot svg{color:#FFC14D;filter:drop-shadow(0 0 5px var(--coral))}
+.t3 .card-meta.hot b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-size:19px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -507,7 +535,7 @@ function fanArt(){
 const app = document.getElementById("app");
 function render(){
   const before = {};
-  for (const c of app.querySelectorAll("#list .hcard")) before[c.dataset.id] = c.getBoundingClientRect().top;
+  for (const c of app.querySelectorAll("#list .hitem")) before[c.dataset.id] = c.getBoundingClientRect().top;
   const titles = { today: "Habits", calendar: "Calendar", stats: "Progress" };
   const right = UI.tab === "today" && activeHabits().length > 1
     ? `<button class="text-btn" data-a="edit">${UI.edit ? "Done" : "Reorder"}</button>` : `<span style="width:44px"></span>`;
@@ -577,20 +605,23 @@ function cloudVars(h){
 }
 function card(h){
   const s = st(h, T), n = streak(h);
+  // Streak tiers: 2-6 days small glow, 7-29 medium, 30+ strong. "risk" = streak alive but not checked yet today.
+  const tier = s === 2 ? 0 : n >= 30 ? 3 : n >= 7 ? 2 : n >= 2 ? 1 : 0;
+  const risk = tier && s === 0;
   let meta;
   if (s === 2) meta = `<div class="card-meta restmeta">${I.rest}<span>Rest day${n ? ` &middot; <b class="num">${n}</b>-day streak kept` : ""}</span></div>`;
-  else if (n) meta = `<div class="card-meta hot">${I.zig}<span><b class="num">${n}</b>-day streak</span></div>`;
+  else if (n) meta = `<div class="card-meta hot">${I.zig}<span><b class="num">${n}</b>-day streak${risk ? `<em> &middot; keep it going</em>` : ""}</span></div>`;
   else meta = `<div class="card-meta">${I.zig}<span>Start a streak today</span></div>`;
   const rays = Array.from({ length: 10 }, (_, i) => `<i style="--r:${i * 36}deg"></i>`).join("");
   const right = UI.edit
     ? `<button class="handle" aria-label="Drag to reorder ${esc(h.name)}">${I.grip}</button>`
     : `<div class="check-wrap"><span class="burst">${rays}</span>
          <button class="check ${s === 1 ? "on" : s === 2 ? "restc" : ""}" data-a="toggle" data-id="${h.id}" role="checkbox" aria-checked="${s === 1}" aria-label="Mark ${esc(h.name)} complete">${s === 2 ? I.dash : I.check}</button></div>`;
-  return `<div class="hcard ${s === 1 ? "done" : s === 2 ? "rest" : ""}" data-id="${h.id}">
+  return `<div class="hitem t${tier}${risk ? " risk" : ""}" data-id="${h.id}"><div class="hcard ${s === 1 ? "done" : s === 2 ? "rest" : ""}" data-id="${h.id}">
     <div class="hcard-in" style="${cloudVars(h)}">${CLOUD}${waves(h.id)}
       <button class="card-main" data-a="open-habit" data-id="${h.id}"><div class="card-title">${esc(h.name)}</div>${meta}</button>
       ${right}
-    </div></div>`;
+    </div></div></div>`;
 }
 
 function viewCalendar(){
@@ -923,7 +954,7 @@ let drag = null;
 app.addEventListener("pointerdown", e => {
   const hd = e.target.closest(".handle"); if (!hd) return;
   e.preventDefault();
-  const el = hd.closest(".hcard"), items = [...app.querySelectorAll("#list .hcard")];
+  const el = hd.closest(".hitem"), items = [...app.querySelectorAll("#list .hitem")];
   const rects = items.map(i => i.getBoundingClientRect()), idx = items.indexOf(el);
   drag = { el, items, rects, idx, to: idx, y0: e.clientY, gap: rects.length > 1 ? Math.abs(rects[1].top - rects[0].bottom) : 12 };
   hd.setPointerCapture(e.pointerId); el.classList.add("dragging"); haptic();
@@ -1030,7 +1061,7 @@ document.addEventListener("touchcancel", () => { swipe = null; }, { passive: tru
 /* ===================== Slide cards to their new spots ===================== */
 function slideCards(before){
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  for (const c of app.querySelectorAll("#list .hcard")) {
+  for (const c of app.querySelectorAll("#list .hitem")) {
     const old = before[c.dataset.id];
     if (old == null) continue;
     const dy = old - c.getBoundingClientRect().top;
